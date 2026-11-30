@@ -1,8 +1,8 @@
 ### Entrega Final Taller de Programación
 
-- nombre_alumno: COMPLETAR_NOMBRE_Y_APELLIDO
-- link: COMPLETAR_LINK_AL_REPOSITORIO
-- Variables de entorno:
+- nombre_alumno: AIXA NAYA
+- link: https://github.com/aixunayaa/FinalTallerProgramacion2
+- Variables de entorno: 
 
 ```env
 PORT=3000
