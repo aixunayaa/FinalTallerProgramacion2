@@ -1,0 +1,180 @@
+###############################################################################
+# Pruebas manuales de la API - Extensión "REST Client" de VS Code
+#
+# 1) Levantar el servidor:  npm start
+# 2) Ejecutar las requests EN ORDEN (click en "Send Request" sobre cada una).
+#    La request "crearHabitacion" guarda el id creado y se reutiliza abajo.
+#
+# ------------------------- CÓMO GENERAR UN JWT DE PRUEBA ---------------------
+# Opción A (recomendada): en una terminal, dentro del proyecto, ejecutar:
+#
+#     npm run token
+#
+#   Imprime un JWT firmado con JWT_SECRET (del .env, o "supersecret" por
+#   defecto), válido por 1 hora. Copiarlo y pegarlo en la variable @token.
+#
+# Opción B: con Node directamente (usar el mismo JWT_SECRET del servidor):
+#
+#     node -e "console.log(require('jsonwebtoken').sign({ sub: 'usuario-prueba' }, 'supersecret', { expiresIn: '1h' }))"
+#
+# Opción C: https://jwt.io -> algoritmo HS256, payload {"sub":"usuario-prueba"}
+#   y en "secret" poner el valor de JWT_SECRET.
+###############################################################################
+
+@baseUrl = http://localhost:3000/api/v1
+@token = PEGAR_AQUI_EL_TOKEN_GENERADO_CON_npm_run_token
+@habitacionId = {{crearHabitacion.response.body.$.id}}
+
+
+### 1. Crear habitación (201 Created)
+# @name crearHabitacion
+POST {{baseUrl}}/habitaciones
+Content-Type: application/json
+
+{
+  "nombre": "Suite 101",
+  "plazasDisponibles": 2
+}
+
+
+### 1.b Crear habitación con fechaAlta explícita (201 Created)
+POST {{baseUrl}}/habitaciones
+Content-Type: application/json
+
+{
+  "nombre": "Doble 202",
+  "plazasDisponibles": 4,
+  "fechaAlta": "2026-11-01"
+}
+
+
+### 1.c Crear habitación con nombre vacío (400)
+POST {{baseUrl}}/habitaciones
+Content-Type: application/json
+
+{
+  "nombre": "   ",
+  "plazasDisponibles": 2
+}
+
+
+### 1.d Crear habitación con plazasDisponibles negativo (400)
+POST {{baseUrl}}/habitaciones
+Content-Type: application/json
+
+{
+  "nombre": "Simple 303",
+  "plazasDisponibles": -1
+}
+
+
+### 1.e Crear habitación con plazasDisponibles no entero (400)
+POST {{baseUrl}}/habitaciones
+Content-Type: application/json
+
+{
+  "nombre": "Simple 304",
+  "plazasDisponibles": 1.5
+}
+
+
+### 2. Listar habitaciones (200)
+GET {{baseUrl}}/habitaciones
+
+
+### 3. Obtener habitación por ID (200)
+GET {{baseUrl}}/habitaciones/{{habitacionId}}
+
+
+### 3.b Obtener habitación inexistente (404)
+GET {{baseUrl}}/habitaciones/id-que-no-existe
+
+
+### 4. Update SIN JWT (401)
+PUT {{baseUrl}}/habitaciones/{{habitacionId}}
+Content-Type: application/json
+
+{
+  "nombre": "Suite 101 Renovada",
+  "plazasDisponibles": 3
+}
+
+
+### 4.b Update con JWT inválido (403)
+PUT {{baseUrl}}/habitaciones/{{habitacionId}}
+Authorization: Bearer token.invalido.123
+Content-Type: application/json
+
+{
+  "plazasDisponibles": 3
+}
+
+
+### 5. Update CON JWT válido - plazasDisponibles +1 (2 -> 3) (200)
+PUT {{baseUrl}}/habitaciones/{{habitacionId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "nombre": "Suite 101 Renovada",
+  "plazasDisponibles": 3
+}
+
+
+### 5.b Update CON JWT válido - plazasDisponibles igual (3 -> 3) (200)
+PUT {{baseUrl}}/habitaciones/{{habitacionId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "plazasDisponibles": 3
+}
+
+
+### 5.c Update CON JWT - plazasDisponibles disminuye (3 -> 2) (400)
+PUT {{baseUrl}}/habitaciones/{{habitacionId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "plazasDisponibles": 2
+}
+
+
+### 5.d Update CON JWT - plazasDisponibles incrementa más de 1 (3 -> 10) (400)
+PUT {{baseUrl}}/habitaciones/{{habitacionId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "plazasDisponibles": 10
+}
+
+
+### 5.e Update CON JWT - habitación inexistente (404)
+PUT {{baseUrl}}/habitaciones/id-que-no-existe
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "plazasDisponibles": 1
+}
+
+
+### 6. Delete SIN JWT (401)
+DELETE {{baseUrl}}/habitaciones/{{habitacionId}}
+
+
+### 6.b Delete CON JWT válido (204 No Content)
+DELETE {{baseUrl}}/habitaciones/{{habitacionId}}
+Authorization: Bearer {{token}}
+
+
+### 6.c Delete CON JWT de una habitación ya eliminada (404)
+DELETE {{baseUrl}}/habitaciones/{{habitacionId}}
+Authorization: Bearer {{token}}
+
+
+### 7. Generar CSV de Pokémon 1 al 15 (200, Content-Type: text/csv)
+# Además guarda el archivo en database/pokemon_15.csv
+GET {{baseUrl}}/pokemon/csv
